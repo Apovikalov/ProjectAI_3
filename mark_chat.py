@@ -1,13 +1,35 @@
 import os
+import requests
+import httpx
+import uuid
+import base64
 from openai import OpenAI
 
-# 1. Настройка клиента (пример для GigaChat)
-# Если используете YandexGPT, замените base_url на "https://llm.api.cloud.yandex.net/v1"
-# и model на "gpt://<ваш_folder_id>/yandexgpt/latest"
+
+# Получение токена доступа с использованием ключа авторизации
+def get_gigachat_token():
+    auth_key = os.environ.get("GIGACHAT_CREDENTIALS")  # имя переменной окружения, которую вы настроили
+    url = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
+
+    headers = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept": "application/json",
+        "RqUID": str(uuid.uuid4()),  # можно сгенерировать с помощью uuid4
+        "Authorization": f"Basic {auth_key}"  # обратите внимание: используется Basic, а не Bearer
+    }
+    data = {"scope": "GIGACHAT_API_PERS"}  # физическое лицо использует _PERS, корпоративное — _B2B
+
+    response = requests.post(url, headers=headers, data=data, verify=False)
+    return response.json()["access_token"]
+
+
+# 1. Использование токена доступа для инициализации OpenAI-клиента
+access_token = get_gigachat_token()
+http_client = httpx.Client(verify=r"C:\certs\russian_trusted_root_ca_pem.crt")
 client = OpenAI(
-    api_key=os.environ.get("YANDEX_API_KEY"),  # Имя переменной из шага 2
-    base_url="https://llm.api.cloud.yandex.net/v1",
-    project=os.environ.get("YANDEX_FOLDER_ID"),
+    api_key=access_token,  # здесь передаётся токен, а не ключ авторизации
+    base_url="https://api.giga.chat/v1",
+    http_client=http_client
 )
 
 # 2. Описание характера Марка (системная инструкция)
@@ -38,7 +60,7 @@ while True:
     try:
         # Отправляем запрос к LLM
         response = client.chat.completions.create(
-            model=f"gpt://{os.environ.get("YANDEX_FOLDER_ID")}/yandexgpt/latest",  # Или "GigaChat-Pro" если есть доступ
+            model="GigaChat-2-Max",  # Или "GigaChat-Pro" если есть доступ
             messages=messages,
             temperature=0.8,  # Чуть больше творчества
         )
