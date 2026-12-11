@@ -16,7 +16,3 @@ if __name__ == '__main__':
 # print_hi('DeepSeek')
 
 # See PyCharm help at https://www.jetbrains.com/help/pycharm/
-
-import os
-key = os.environ.get("GIGACHAT_CREDENTIALS", "")
-print("Длина:", len(key), "Содержит пробелы:", " " in key or "\n" in key)
